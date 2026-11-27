@@ -1,0 +1,260 @@
+{
+ "frame_w": 88,
+ "frame_h": 104,
+ "feet_y": 94,
+ "cols_per_page": 24,
+ "dirs": [
+  {
+   "name": "S",
+   "yaw": 0.0
+  },
+  {
+   "name": "SE",
+   "yaw": 45.0
+  },
+  {
+   "name": "E",
+   "yaw": 80.0
+  },
+  {
+   "name": "NE",
+   "yaw": 135.0
+  },
+  {
+   "name": "N",
+   "yaw": 180.0
+  }
+ ],
+ "anims": {
+  "idle": {
+   "start": 0,
+   "frames": 2,
+   "fps": 2.0,
+   "loop": true
+  },
+  "ready": {
+   "start": 2,
+   "frames": 2,
+   "fps": 2.5,
+   "loop": true
+  },
+  "run": {
+   "start": 4,
+   "frames": 10,
+   "fps": 18.0,
+   "loop": true
+  },
+  "bat_stance": {
+   "start": 14,
+   "frames": 3,
+   "fps": 3.0,
+   "loop": true
+  },
+  "bat_load": {
+   "start": 17,
+   "frames": 1,
+   "fps": 1.0,
+   "loop": false
+  },
+  "bat_swing": {
+   "start": 18,
+   "frames": 11,
+   "fps": 33.0,
+   "loop": false
+  },
+  "bunt": {
+   "start": 29,
+   "frames": 2,
+   "fps": 4.0,
+   "loop": true
+  },
+  "pitch": {
+   "start": 31,
+   "frames": 13,
+   "fps": 20.0,
+   "loop": false
+  },
+  "throw": {
+   "start": 44,
+   "frames": 9,
+   "fps": 22.0,
+   "loop": false
+  },
+  "catch": {
+   "start": 53,
+   "frames": 3,
+   "fps": 8.0,
+   "loop": false
+  },
+  "scoop": {
+   "start": 56,
+   "frames": 3,
+   "fps": 10.0,
+   "loop": false
+  },
+  "slide": {
+   "start": 59,
+   "frames": 3,
+   "fps": 10.0,
+   "loop": false
+  },
+  "celebrate": {
+   "start": 62,
+   "frames": 4,
+   "fps": 6.0,
+   "loop": true
+  },
+  "lead": {
+   "start": 66,
+   "frames": 2,
+   "fps": 2.0,
+   "loop": true
+  }
+ },
+ "looks": {
+  "t0_p": {
+   "pages": [
+    "t0_p_p0.png",
+    "t0_p_p1.png",
+    "t0_p_p2.png"
+   ],
+   "palette": "palettes/t0_p.png"
+  },
+  "t0_c": {
+   "pages": [
+    "t0_c_p0.png",
+    "t0_c_p1.png",
+    "t0_c_p2.png"
+   ],
+   "palette": "palettes/t0_c.png"
+  },
+  "t0_1b": {
+   "pages": [
+    "t0_1b_p0.png",
+    "t0_1b_p1.png",
+    "t0_1b_p2.png"
+   ],
+   "palette": "palettes/t0_1b.png"
+  },
+  "t0_2b": {
+   "pages": [
+    "t0_2b_p0.png",
+    "t0_2b_p1.png",
+    "t0_2b_p2.png"
+   ],
+   "palette": "palettes/t0_2b.png"
+  },
+  "t0_ss": {
+   "pages": [
+    "t0_ss_p0.png",
+    "t0_ss_p1.png",
+    "t0_ss_p2.png"
+   ],
+   "palette": "palettes/t0_ss.png"
+  },
+  "t0_3b": {
+   "pages": [
+    "t0_3b_p0.png",
+    "t0_3b_p1.png",
+    "t0_3b_p2.png"
+   ],
+   "palette": "palettes/t0_3b.png"
+  },
+  "t0_lf": {
+   "pages": [
+    "t0_lf_p0.png",
+    "t0_lf_p1.png",
+    "t0_lf_p2.png"
+   ],
+   "palette": "palettes/t0_lf.png"
+  },
+  "t0_cf": {
+   "pages": [
+    "t0_cf_p0.png",
+    "t0_cf_p1.png",
+    "t0_cf_p2.png"
+   ],
+   "palette": "palettes/t0_cf.png"
+  },
+  "t0_rf": {
+   "pages": [
+    "t0_rf_p0.png",
+    "t0_rf_p1.png",
+    "t0_rf_p2.png"
+   ],
+   "palette": "palettes/t0_rf.png"
+  },
+  "t1_p": {
+   "pages": [
+    "t1_p_p0.png",
+    "t1_p_p1.png",
+    "t1_p_p2.png"
+   ],
+   "palette": "palettes/t1_p.png"
+  },
+  "t1_c": {
+   "pages": [
+    "t1_c_p0.png",
+    "t1_c_p1.png",
+    "t1_c_p2.png"
+   ],
+   "palette": "palettes/t1_c.png"
+  },
+  "t1_1b": {
+   "pages": [
+    "t1_1b_p0.png",
+    "t1_1b_p1.png",
+    "t1_1b_p2.png"
+   ],
+   "palette": "palettes/t1_1b.png"
+  },
+  "t1_2b": {
+   "pages": [
+    "t1_2b_p0.png",
+    "t1_2b_p1.png",
+    "t1_2b_p2.png"
+   ],
+   "palette": "palettes/t1_2b.png"
+  },
+  "t1_ss": {
+   "pages": [
+    "t1_ss_p0.png",
+    "t1_ss_p1.png",
+    "t1_ss_p2.png"
+   ],
+   "palette": "palettes/t1_ss.png"
+  },
+  "t1_3b": {
+   "pages": [
+    "t1_3b_p0.png",
+    "t1_3b_p1.png",
+    "t1_3b_p2.png"
+   ],
+   "palette": "palettes/t1_3b.png"
+  },
+  "t1_lf": {
+   "pages": [
+    "t1_lf_p0.png",
+    "t1_lf_p1.png",
+    "t1_lf_p2.png"
+   ],
+   "palette": "palettes/t1_lf.png"
+  },
+  "t1_cf": {
+   "pages": [
+    "t1_cf_p0.png",
+    "t1_cf_p1.png",
+    "t1_cf_p2.png"
+   ],
+   "palette": "palettes/t1_cf.png"
+  },
+  "t1_rf": {
+   "pages": [
+    "t1_rf_p0.png",
+    "t1_rf_p1.png",
+    "t1_rf_p2.png"
+   ],
+   "palette": "palettes/t1_rf.png"
+  }
+ }
+}

@@ -21,8 +21,21 @@ re-importing it. There is no Git on the tablet, so keep the project self-contain
   (players, the ball's height, the wall, poles, text) undo it with `draw_set_transform(..., View.upright())` and
   draw in screen-like coordinates (`View.local(ground_offset, height)`). The camera works in `View.to_screen()`
   coordinates. `world.y_sort_enabled` puts nearer players in front.
-- Players in ANGLED are simple upright figures drawn in code (`_draw_figure` in player.gd) until the Phase 3 art;
-  the Kenney sprites are only used in FLAT.
+- Players in ANGLED are the player sheets (Phase 3 art, owner-approved style sample v1): `scripts/sheets.gd`
+  (static, `Sheets`) reads `assets/players/format.json`, the indexed pages `<look>_p<N>.png` (8-bit palette index,
+  0 = transparent; needs `textures/lossless_compression/force_png=true` in project.godot) and
+  `palettes/<look>.png`, drawn by `scripts/shaders/palette.gdshader`. Looks are `t<team>_<role>` (p, c, 1b ... rf).
+  player.gd's `_update_body()` picks the animation (idle, ready, run, lead, bat_stance, bat_load, bat_swing, bunt,
+  pitch, throw, catch, scoop, slide, celebrate), the frame and the direction row (5 drawn, SE/E/NE mirrored) and
+  undoes the world's squash in the sprite transform; `SPRITE_SCALE` sets the size. The pitch has a `WINDUP` (0.4 s)
+  before the ball leaves the hand (`pitch_clock` starts negative; release, whoosh and steals at 0), synced to the
+  pitch animation's release frame; the swing animation's contact frame lands at `SWING_DELAY`. The catcher is
+  see-through during the pitch. `_draw_figure` (the old code-drawn figure) is only a fallback when a look has no
+  sheet; the Kenney sprites are only used in FLAT.
+- Art tools: `tools/art/pixel3d.py`, `make_players.py`, `make_anim_sample.py` and `crews.json` are copied unchanged
+  from Road Trip Hoops; `make_bb_sample.py` is the approved style sample (uniform, bat / glove / ball props, key
+  poses); `make_bb_players.py` makes every sheet (`LOOKS`: which Hoops face and body each (team, role) wears;
+  `ANIMS`; about 3 minutes with 4 jobs). Rerun it and commit `assets/players/` after changing it.
 - `scripts/field.gd`: draws the park. `scripts/hud.gd`: mini-map (top-left, with count and outs), strike zone panel
   (pitch with break, timing ring, EARLY/PERFECT/LATE, aim and pitch meter) and the bottom hint line.
 - `scripts/touch_controls.gd`: floating joystick on the left half, A and B buttons on the right (same as Hoops), and

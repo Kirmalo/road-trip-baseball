@@ -4,6 +4,9 @@ extends Node2D
 
 enum { OFF, FIELDER, BATTER, RUNNER }
 const View = preload("res://scripts/view.gd")
+const Sheets = preload("res://scripts/sheets.gd")
+const SPRITE_SCALE := 0.95     # world px per art px (about 70 px tall on screen at the plate camera)
+const LOOK_ROLES := ["p", "c", "1b", "2b", "ss", "3b", "lf", "cf", "rf"]
 const SKINS := [Color(0.96, 0.8, 0.66), Color(0.78, 0.57, 0.4), Color(0.55, 0.37, 0.24), Color(0.9, 0.72, 0.55),
 	Color(0.42, 0.28, 0.18)]
 
@@ -53,6 +56,14 @@ var dive_dir := Vector2.RIGHT
 # drawing
 var stride := 0.0          # running animation phase
 var last_pos := Vector2.ZERO
+var moving := false
+var body: Sprite2D         # the player sheet sprite (angled view); null = the code-drawn placeholder figure
+var look := ""
+var anim_clock := 0.0
+var throw_t := -1.0        # >= 0 while the throw animation plays (seconds)
+var catch_t := -1.0
+var catch_low := false     # a ground ball: the scoop instead of the catch
+var slide_t := -1.0
 
 func setup(g, t: int, i: int, tex: Texture2D) -> void:
 	game = g
@@ -62,7 +73,11 @@ func setup(g, t: int, i: int, tex: Texture2D) -> void:
 	sprite.texture = tex
 	sprite.scale = Vector2(1.7, 1.7)
 	add_child(sprite)
-	sprite.visible = not View.angled()   # the angled view draws upright figures in _draw instead
+	sprite.visible = not View.angled()   # the angled view draws the player sheets instead
+	look = "t%d_%s" % [t, LOOK_ROLES[i]]
+	if View.angled() and Sheets.has_look(look):
+		body = Sprite2D.new()
+		add_child(body)
 	z_index = 5
 	home_spot = game.POSITIONS[i] * game.FT
 	visible = false
@@ -93,8 +108,89 @@ func update(delta: float, human: bool, input_vec: Vector2) -> void:
 	# running animation from how far we actually moved
 	var moved := position.distance_to(last_pos)
 	last_pos = position
+	moving = moved > 0.25
 	stride = fmod(stride + moved * 0.09, TAU) if moved > 0.2 else lerpf(stride, 0.0, 0.2)
+	anim_clock += delta
+	for k in ["throw_t", "catch_t", "slide_t"]:
+		if get(k) >= 0.0:
+			set(k, get(k) + delta)
+	if body != null:
+		_update_body()
 	queue_redraw()
+
+func start_throw() -> void:
+	throw_t = 0.0
+
+func start_catch(low: bool) -> void:
+	catch_t = 0.0
+	catch_low = low
+
+func _update_body() -> void:
+	# pick the animation and frame for what this player is doing now
+	var a := "idle"
+	var k := int(anim_clock * 2.0) % 2
+	var run_k := int(stride / TAU * 10.0) % 10
+	match mode:
+		BATTER:
+			if bunting:
+				a = "bunt"
+				k = int(anim_clock * 4.0) % 2
+			elif swing_t >= 0.0:
+				a = "bat_swing"
+				k = int(swing_t * 33.0)     # frame 4 = contact at 0.12 s (SWING_DELAY)
+			elif loading:
+				a = "bat_load"
+				k = 0
+			else:
+				a = "bat_stance"
+				k = int(anim_clock * 3.0) % 3
+		RUNNER:
+			if slide_t >= 0.0 and slide_t < 0.6:
+				a = "slide"
+				k = int(slide_t * 10.0)
+			elif moving:
+				a = "run"
+				k = run_k
+			else:
+				a = "lead" if on_base >= 1 else "idle"
+				k = int(anim_clock * 2.0) % 2
+		FIELDER:
+			if dive_t > 0.0:
+				a = "catch"
+				k = 0
+			elif throw_t >= 0.0 and throw_t < 0.3:
+				a = "throw"
+				k = 4 + int(throw_t * 22.0)  # from the cocked arm: the ball leaves right away
+			elif catch_t >= 0.0 and catch_t < 0.35:
+				a = "scoop" if catch_low else "catch"
+				k = int(catch_t * 9.0)
+			elif role == 0 and game.phase == game.PITCHING and game.pitch_clock < 0.4:
+				a = "pitch"
+				k = int((game.pitch_clock + game.WINDUP) * 20.0)   # frame 8 = the release at pitch_clock 0
+			elif role == 0 and game.phase == game.PRE_PITCH:
+				a = "pitch"
+				k = 0
+			elif moving and velocity.length() > 12.0:
+				a = "run"
+				k = run_k
+			elif game.phase == game.PITCHING or (game.phase == game.PRE_PITCH and role == 1):
+				a = "ready"
+				k = int(anim_clock * 2.5) % 2
+	var d: Array = Sheets.dir_for(facing)
+	Sheets.apply(body, look, a, k, int(d[0]))
+	body.flip_h = bool(d[1])
+	# the catcher sits right in front of the camera: see-through during the pitch so the batter stays visible
+	var see_through: bool = mode == FIELDER and role == 1 and (game.phase == game.PRE_PITCH or game.phase == game.PITCHING)
+	body.modulate.a = 0.5 if see_through else 1.0
+	var s := SPRITE_SCALE
+	var t := View.tilt()
+	if dive_t > 0.0:
+		# stretched out in a dive: rotate in screen space, then undo the world's squash
+		var side := -1.0 if dive_dir.x < 0.0 else 1.0
+		body.transform = Transform2D(Vector2(1, 0), Vector2(0, 1.0 / t), Vector2.ZERO) \
+			* Transform2D(side * 1.35, Vector2(side * 6.0, -6.0)) * Transform2D(Vector2(s, 0), Vector2(0, s), Vector2.ZERO)
+	else:
+		body.transform = Transform2D(Vector2(s, 0), Vector2(0, s / t), Vector2.ZERO)
 
 func _fielder_update(delta: float, human: bool, input_vec: Vector2) -> void:
 	var spd: float = game.FIELD_SPEED
@@ -132,6 +228,8 @@ func _runner_update(delta: float) -> void:
 	if goal > on_base:
 		if not (halfway and seg_t >= 0.12):
 			seg_t += step
+		if seg_t > 0.86 and slide_t < 0.0 and game.close_play(on_base + 1):
+			slide_t = 0.0
 		if seg_t >= 1.0:
 			seg_t = 0.0
 			on_base += 1
@@ -171,7 +269,9 @@ func _draw() -> void:
 			var tip := dir * 40.0
 			draw_line(dir * 22.0, tip, c, 4.0)
 			draw_colored_polygon(PackedVector2Array([tip + dir * 10.0, tip + dir.orthogonal() * 7.0, tip - dir.orthogonal() * 7.0]), c)
-	if View.angled() and dive_t > 0.0:
+	if body != null:
+		pass
+	elif View.angled() and dive_t > 0.0:
 		# lying stretched out: rotate in screen-like coordinates, then undo the world's squash
 		var side := -1.0 if dive_dir.x < 0.0 else 1.0
 		var m := Transform2D(Vector2(1, 0), Vector2(0, 1.0 / View.tilt()), Vector2.ZERO) * Transform2D(side * 1.45, Vector2(side * 8, -4))

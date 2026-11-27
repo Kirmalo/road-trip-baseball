@@ -85,6 +85,7 @@ city, to reach a tournament at a ballpark in the Iowa cornfields. Played by touc
 | Player size | 1.5x (about 70 px tall at the plate, 30-50 px in play) |
 | Uniform | Keep blue and gold |
 | Animation priorities | Batting and bunting (stance, contact and power swings, bunt, check swing), pitching (full delivery, pickoff throws), running and sliding (run, rounding a base, slides, celebrations at home). Fielding highlights (dives, wall leaps) are lower priority; the basic fielding moves still come |
+| Player sheets (Phase 3) | 18 looks (the Kings: Deuce P, Tank C, Jojo SS and six placeholder teammates, to be settled later; a red opponent from other Hoops faces), 14 animations in 5 directions, indexed sheets like Hoops. The pitch now has a short windup, synced to the pitcher's delivery; the catcher is see-through during the pitch |
 | Touch timing | Swings are timed from the real tap moment, with a fixed 30 ms allowance for touch delay (TOUCH_LATENCY); a calibration setting can come with the settings screen |
 
 ## Phase 2 plan answers

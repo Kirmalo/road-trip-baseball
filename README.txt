@@ -79,5 +79,6 @@ FILES
 - touch_controls.gd: joystick, buttons and the base buttons
 - audio.gd: sound effects, the crowd and the umpire
 
-Art: Kenney Sports Pack (www.kenney.nl), CC0.
+Art: the players are original pixel art made by tools/art/make_bb_players.py (the Road Trip Hoops art generator,
+in baseball uniforms). Kenney Sports Pack (www.kenney.nl), CC0, only in the old top-down test view.
 Sound: made from scratch by tools/make_sfx.py (synthesized; the umpire's voice starts from espeak-ng).

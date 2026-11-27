@@ -178,7 +178,7 @@ func _draw_zone() -> void:
 		return
 
 	# the pitch coming in
-	if game.phase == game.PITCHING or game.zone_show > 0.0 or game.swing_text_timer > 0.0:
+	if (game.phase == game.PITCHING and game.pitch_released) or game.zone_show > 0.0 or game.swing_text_timer > 0.0:
 		var p: float = game.ball.pitch_t if game.phase == game.PITCHING else 1.0
 		var bp := _pitch_screen_pos(pc, p)
 		var r := 3.0 + 10.0 * p * p

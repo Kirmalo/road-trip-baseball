@@ -40,6 +40,7 @@ const FENCE_H := 10.0 * FT
 const BASE_DIST := 90.0 * FT
 const MOUND := Vector2(0, -60.5 * FT)
 
+const WINDUP := 0.4                   # the pitcher's delivery before the ball leaves his hand (seconds)
 const SWING_DELAY := 0.12             # seconds from pressing SWING to the bat reaching the plate
 const CPU_WINDOW := 0.12              # CPU batters: how early or late they can be and still hit it
 const BUNT_WINDOW := 0.25
@@ -94,7 +95,11 @@ var lineup := [0, 0]
 var team_data := [{}, {}]              # Ratings.make_team(): "players" (by role) and "staff" (starter + 2 relievers)
 var pitcher_idx := [0, 0]              # which of the staff is pitching
 var pitch_brk := Vector2.ZERO           # this pitch's late break (zone units), for the panel
-var pitch_hang := false                # a mistake: a flat pitch hanging over the plate
+var pitch_hang := false
+var pitch_released := false
+var pitch_from := Vector2.ZERO
+var pitch_to := Vector2.ZERO
+var pitch_zend := 0.0                # a mistake: a flat pitch hanging over the plate
 
 # steals, pickoffs and other plays that aren't a ball in play
 var special_play := ""                 # "steal" or "pickoff" while one runs as a live play
@@ -542,7 +547,7 @@ func _begin_pitch() -> void:
 	if not human_batting() and not derby:
 		var c = _steal_candidate()
 		if c != null:
-			var p := clampf((float(c.r["speed"]) - 50.0) / 90.0, 0.0, 0.3)
+			var p := clampf((float(c.r["speed"]) - 45.0) / 75.0, 0.0, 0.38)
 			if c.on_base == 2:
 				p *= 0.5 if outs == 1 else 0.0   # steal third only with one out
 			if outs == 2:
@@ -552,6 +557,8 @@ func _begin_pitch() -> void:
 			if absf(score[batting] - score[fielding]) >= 4:
 				p = 0.0                          # not with a big lead or a big deficit
 			c.steal_intent = rng.randf() < p
+			if c.steal_intent:
+				stat("steal_intent")
 	_set_leads()
 	ball.hold(_pitcher())
 
@@ -842,14 +849,17 @@ func _deliver_pitch(loc: Vector2) -> void:
 	pitch_dur = fb_dur + SLOWER[pitch_type] + rng.randf_range(-0.02, 0.02)
 	pitch_mph = int(84.0 + vel * 0.14 - (1.0 - e) * 5.0) - MPH_LESS[pitch_type] + rng.randi_range(-1, 1)
 	pr["pitch_count"] = int(pr["pitch_count"]) + 1
-	audio.play("whoosh", -12.0, 0.9 + (90.0 - pitch_dur * 90.0) * 0.003)
-	pitch_clock = 0.0
-	ball.start_pitch(MOUND + Vector2(-1.5 * FT, 3.0 * FT), Vector2(pitch_loc.x * 0.8 * FT, -0.8 * FT), (2.5 - pitch_loc.y) * FT)
+
+	# the delivery first: the ball leaves his hand at pitch_clock 0 (see the PITCHING step)
+	pitch_clock = -WINDUP
+	pitch_released = false
+	pitch_from = MOUND + Vector2(-1.5 * FT, 3.0 * FT)
+	pitch_to = Vector2(pitch_loc.x * 0.8 * FT, -0.8 * FT)
+	pitch_zend = (2.5 - pitch_loc.y) * FT
 	phase = PITCHING
 	stat("pitches")
 	stat("pitch_" + Ratings.PITCH_NAMES[pitch_type].to_lower())
 	ht_swing_err = rng.randfn(0.0, 0.05)
-	_start_steals()
 	if not human_batting():
 		_plan_cpu_swing()
 
@@ -1086,6 +1096,7 @@ func _pitch_count_result() -> void:
 	phase = PAUSE
 	zone_show = 1.2
 	ball.hold(_catcher())
+	_catcher().start_catch(false)
 	audio.play("mitt", -1.0 if _in_zone(pitch_loc) else -5.0)
 	pause_timer = 1.0
 	after_pause = "pitch"
@@ -1408,6 +1419,7 @@ func _check_catches() -> void:
 		var r = ball.receiver
 		if r != null and ball.throw_t > 0.5 and r.position.distance_to(ball.position) < REACH:
 			ball.hold(r)
+			r.start_catch(false)
 			audio.play("glove", -3.0)
 
 func _dive(f, fly: bool, d: float) -> void:
@@ -1446,6 +1458,7 @@ func _field_ball(f, fly: bool) -> void:
 		show_message("ERROR!", 0.9)
 		return
 	ball.hold(f)
+	f.start_catch(not fly and ball.z < 3.0 * FT)
 	audio.play("glove", -2.0 if fly else -6.0)
 	if fly:
 		_fly_out()
@@ -1472,6 +1485,14 @@ func _fly_out(msg := "CAUGHT! OUT") -> void:
 		if r.seg_t > 0.0:
 			r.retouch = true
 		r.goal = r.on_base
+
+func close_play(b: int) -> bool:
+	# a throw is coming to base b (or a fielder there has the ball): a runner arriving slides
+	var bp := base_pos(b)
+	if ball.state == BallScript.THROWN and ball.throw_to.distance_to(bp) < 8.0 * FT:
+		return true
+	return ball.state == BallScript.HELD and ball.holder != null and ball.holder.team == fielding \
+		and ball.holder.position.distance_to(bp) < 25.0 * FT
 
 func _remove_runner(r) -> void:
 	if r == null:
@@ -1657,6 +1678,7 @@ func _play_on_base(h, b: int) -> void:
 
 func _throw_to(h, rcv, to: Vector2) -> void:
 	stat("throws")
+	h.start_throw()
 	h.catch_cooldown = 0.5
 	if rng.randf() < 0.015:
 		# wild throw
@@ -2051,13 +2073,18 @@ func _physics_process(delta: float) -> void:
 				if not pickoff_tried and pre_timer < 0.5 and not derby:
 					pickoff_tried = true
 					var c = _steal_candidate()
-					if c != null and rng.randf() < (0.35 if c.steal_intent else 0.04):
+					if c != null and rng.randf() < (0.25 if c.steal_intent else 0.04):
 						_pickoff(c.on_base)
 				if phase == PRE_PITCH and pre_timer <= 0.0:
 					_throw_pitch(_cpu_pick_pitch())
 		PITCHING:
 			pitch_clock += delta
-			ball.pitch_t = minf(1.0, pitch_clock / pitch_dur)
+			if pitch_clock >= 0.0 and not pitch_released:
+				pitch_released = true
+				ball.start_pitch(pitch_from, pitch_to, pitch_zend)
+				audio.play("whoosh", -12.0, 0.9 + (90.0 - pitch_dur * 90.0) * 0.003)
+				_start_steals()
+			ball.pitch_t = clampf(pitch_clock / pitch_dur, 0.0, 1.0)
 			if cpu_swing_at >= 0.0 and pitch_clock >= cpu_swing_at:
 				cpu_swing_at = -1.0
 				_start_swing(cpu_stick, false, -1.0, cpu_power)
